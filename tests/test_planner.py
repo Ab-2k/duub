@@ -138,3 +138,27 @@ def test_planner_balances_3_article_space_race_and_focused_entity() -> None:
         SourcePassage(title="Doctor Doom", url="https://en.wikipedia.org/wiki/C", extract="1962 2005 2015 " + "z" * 2500),
     ]
     assert choose_format(movie_profile, movie_sources, planner_mode="planner") == "grouping"
+
+
+def test_planner_rotates_formats_on_repeat_same_topic() -> None:
+    profile = InterestProfile(
+        topic="Ada Lovelace",
+        subtopics=["Analytical Engine"],
+        difficulty="medium",
+        search_queries=["Ada Lovelace"],
+    )
+    sources = [
+        SourcePassage(
+            title="Ada Lovelace",
+            url="https://en.wikipedia.org/wiki/Ada_Lovelace",
+            extract="English mathematician known for her work on the Analytical Engine. " * 30,
+        )
+    ]
+    first = choose_format(profile, sources, planner_mode="planner")
+    assert first == "clues"
+
+    second = choose_format(profile, sources, planner_mode="planner", recent_formats=["clues"])
+    assert second != "clues"
+
+    third = choose_format(profile, sources, planner_mode="planner", recent_formats=[second, "clues"])
+    assert third not in {"clues", second}

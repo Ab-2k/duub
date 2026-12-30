@@ -82,8 +82,9 @@ def choose_format(
     planner_mode: str = "planner",
     forced_format: str | None = None,
     rng: random.Random | None = None,
+    recent_formats: list[str] | None = None,
 ) -> str:
-    """Pick a registered game format."""
+    """Pick a registered game format (rotating formats when replaying the same topic)."""
     available = list_format_names()
     if not available:
         raise RuntimeError("No game plug-ins are registered.")
@@ -101,6 +102,25 @@ def choose_format(
 
     scores = _score_formats(profile, sources)
     eligible = {fmt: scores.get(fmt, 0.0) for fmt in available}
+
+    # Rotate away from recently played formats on the SAME topic so replays feel fresh
+    if recent_formats:
+        fresh = [fmt for fmt in available if fmt not in recent_formats[: len(available) - 1]]
+        if fresh:
+            picked = max(fresh, key=lambda fmt: eligible[fmt])
+        else:
+            last_played = recent_formats[0]
+            others = [fmt for fmt in available if fmt != last_played]
+            picked = max(others, key=lambda fmt: eligible[fmt]) if others else max(eligible, key=lambda fmt: eligible[fmt])
+        logger.info(
+            "planner_decision mode=planner_rotate topic=%r recent=%s format=%s scores=%s",
+            profile.topic,
+            recent_formats,
+            picked,
+            eligible,
+        )
+        return picked
+
     picked = max(eligible, key=lambda fmt: eligible[fmt])
     logger.info(
         "planner_decision mode=planner topic=%r format=%s scores=%s",

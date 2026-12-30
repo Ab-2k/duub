@@ -66,6 +66,7 @@ def validate_clues_spec(
     spec: CluesSpec,
     sources: list[SourcePassage],
     topic: str | None = None,
+    avoid_items: list[str] | None = None,
 ) -> ValidationOutcome:
     """Validate clue count, ordering, no topic/answer leaks, uniqueness, and sources."""
     errors: list[str] = []
@@ -75,6 +76,16 @@ def validate_clues_spec(
             f"Answer {spec.answer!r} just repeats the visitor's own topic {topic!r}. "
             "Pick a specific person, place, invention, work, or sub-entity FROM the source material instead."
         )
+
+    if avoid_items:
+        norm_ans = _norm_text(spec.answer)
+        for prev in avoid_items:
+            if _norm_text(prev) and norm_ans == _norm_text(prev):
+                errors.append(
+                    f"Answer {spec.answer!r} was already used in a recent game for this topic. "
+                    f"Pick a DIFFERENT answer (avoid: {avoid_items})."
+                )
+                break
 
     count = len(spec.clues)
     if count < MIN_CLUES or count > MAX_CLUES:

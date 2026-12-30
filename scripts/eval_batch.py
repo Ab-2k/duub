@@ -119,6 +119,7 @@ def run_batch(
                     llm=llm,
                     retriever=retriever,
                     planner_mode=mode,
+                    use_recent_history=False,
                 )
                 stored = get_game(settings.database_path, result.game_id)
                 spec = stored["spec"] if stored else {}

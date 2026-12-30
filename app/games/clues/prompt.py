@@ -21,6 +21,7 @@ def build_generation_prompts(
     profile: InterestProfile,
     sources: list[SourcePassage],
     feedback: list[str] | None = None,
+    avoid_items: list[str] | None = None,
 ) -> tuple[str, str]:
     system_prompt = (
         "You are a thoughtful game designer creating a progressive Guess-from-Clues puzzle.\n"
@@ -37,6 +38,14 @@ def build_generation_prompts(
         "- Every clue needs a short `evidence_quote` from the source confirming it.\n"
         "- Return JSON only matching the schema. Never output code."
     )
+    avoid_block = ""
+    if avoid_items:
+        avoid_list = ", ".join(avoid_items)
+        avoid_block = (
+            f"\n\nREPLAY VARIETY RULE: The player already played clues about: {avoid_list}.\n"
+            "You MUST pick a COMPLETELY DIFFERENT answer from the source material!\n"
+        )
+
     feedback_block = ""
     if feedback:
         bullets = "\n".join(f"- {item}" for item in feedback)
@@ -46,6 +55,7 @@ def build_generation_prompts(
         f"Interest topic: {profile.topic}\n"
         f"Subtopics: {', '.join(profile.subtopics)}\n"
         f"Difficulty: {profile.difficulty}\n"
+        f"{avoid_block}"
         f"{feedback_block}\n"
         "SOURCE MATERIAL:\n"
         f"{_format_sources(sources)}"

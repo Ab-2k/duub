@@ -30,19 +30,27 @@ class CluesPlugin(GamePlugin):
         profile: InterestProfile,
         sources: list[SourcePassage],
         feedback: list[str] | None = None,
+        avoid_items: list[str] | None = None,
     ) -> tuple[str, str]:
-        return prompt.build_generation_prompts(profile, sources, feedback)
+        return prompt.build_generation_prompts(
+            profile,
+            sources,
+            feedback=feedback,
+            avoid_items=avoid_items,
+        )
 
     def validate(
         self,
         spec: BaseModel,
         sources: list[SourcePassage],
         profile: InterestProfile | None = None,
+        avoid_items: list[str] | None = None,
     ) -> ValidationOutcome:
         return validator.validate_clues_spec(
             CluesSpec.model_validate(spec),
             sources,
             topic=profile.topic if profile else None,
+            avoid_items=avoid_items,
         )
 
     def build_fact_check_prompts(

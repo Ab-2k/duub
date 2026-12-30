@@ -263,6 +263,47 @@ def save_game(
     _execute_write(db_path, sql, params)
 
 
+def _fetch_all(db_path: Path, sql: str, params: Sequence[Any] = ()) -> list[dict[str, Any]]:
+    if _active_turso is not None:
+        return _active_turso.execute(sql, params)["rows"]
+    with get_connection(db_path) as conn:
+        rows = conn.execute(sql, tuple(params)).fetchall()
+        return [dict(r) for r in rows]
+
+
+def get_recent_games_for_interest(
+    db_path: Path,
+    interest: str,
+    *,
+    limit: int = 5,
+) -> list[dict[str, Any]]:
+    """Return recent format & answer metadata for the same normalized interest."""
+    norm_interest = " ".join(interest.strip().lower().split())
+    rows = _fetch_all(
+        db_path,
+        """
+        SELECT format, spec_json, created_at
+        FROM games
+        WHERE LOWER(TRIM(interest)) = ?
+        ORDER BY created_at DESC
+        LIMIT ?
+        """,
+        (norm_interest, limit),
+    )
+    results: list[dict[str, Any]] = []
+    for row in rows:
+        spec = json.loads(row["spec_json"]) if row.get("spec_json") else {}
+        results.append(
+            {
+                "format": row["format"],
+                "title": spec.get("title"),
+                "answer": spec.get("answer"),
+                "created_at": row["created_at"],
+            }
+        )
+    return results
+
+
 def get_game(db_path: Path, game_id: str) -> dict[str, Any] | None:
     row = _fetch_one(db_path, "SELECT * FROM games WHERE id = ?", (game_id,))
     if row is None:

@@ -43,6 +43,7 @@ class GamePlugin(ABC):
         profile: InterestProfile,
         sources: list[SourcePassage],
         feedback: list[str] | None = None,
+        avoid_items: list[str] | None = None,
     ) -> tuple[str, str]:
         """Return (system_prompt, user_prompt) to generate a game JSON spec."""
 
@@ -52,6 +53,7 @@ class GamePlugin(ABC):
         spec: BaseModel,
         sources: list[SourcePassage],
         profile: InterestProfile | None = None,
+        avoid_items: list[str] | None = None,
     ) -> ValidationOutcome:
         """Check schema-adjacent game rules deterministically in code."""
 

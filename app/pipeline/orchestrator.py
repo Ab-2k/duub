@@ -8,7 +8,7 @@ import time
 from typing import Callable
 
 from app.config import Settings
-from app.db import log_generation_run, save_game
+from app.db import get_recent_games_for_interest, log_generation_run, save_game
 from app.games.registry import get_plugin
 from app.llm.base import LLMError, LLMProvider
 from app.pipeline.generator import generate_game_spec
@@ -44,6 +44,7 @@ def run_generation_pipeline(
     client_ip_hash: str | None = None,
     planner_mode: str | None = None,
     forced_format: str | None = None,
+    use_recent_history: bool = True,
 ) -> PipelineResult:
     """Run Steps 1-5, retry failed verifications, persist game & run telemetry."""
     cleaned_interest = " ".join(interest.strip().split())
@@ -72,15 +73,30 @@ def run_generation_pipeline(
         active_retriever = retriever or retrieve_wikipedia_sources
         sources = active_retriever(profile)
 
+        # Check recent games for this same topic to rotate formats & avoid repeat answers
+        recent_games = (
+            get_recent_games_for_interest(settings.database_path, cleaned_interest, limit=5)
+            if use_recent_history and active_mode == "planner" and not forced_format
+            else []
+        )
+        recent_formats = [g["format"] for g in recent_games if g.get("format")]
+        avoid_answers = [
+            str(g["answer"])
+            for g in recent_games
+            if g.get("answer")
+        ]
+
         # Step 3: Pick a game format
         chosen_format = choose_format(
             profile,
             sources,
             planner_mode=active_mode,
             forced_format=forced_format,
+            recent_formats=recent_formats or None,
         )
         plugin = get_plugin(chosen_format)
         prompt_version = plugin.prompt_version
+        plugin_avoid = avoid_answers if chosen_format == "clues" else None
 
         # Steps 4 & 5: Generate -> Verify -> Retry with failure feedback
         feedback: list[str] | None = None
@@ -97,6 +113,7 @@ def run_generation_pipeline(
                 model=settings.model_for_role("generator"),
                 usage=usage,
                 feedback=feedback,
+                avoid_items=plugin_avoid,
             )
             report = verify_game_spec(
                 plugin,
@@ -106,6 +123,7 @@ def run_generation_pipeline(
                 model=settings.model_for_role("verifier"),
                 usage=usage,
                 profile=profile,
+                avoid_items=plugin_avoid,
             )
             if report.passed:
                 verified_spec = candidate

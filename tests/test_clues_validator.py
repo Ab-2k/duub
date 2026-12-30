@@ -96,6 +96,16 @@ def test_answer_repeating_user_topic_fails() -> None:
     )
     assert not any("repeats the visitor's own topic" in e for e in sub.errors)
 
+    # Reusing a previously played answer is rejected deterministically
+    reused = validate_clues_spec(
+        spec,
+        make_sources(),
+        topic="Early Computing",
+        avoid_items=["analytical engine"],
+    )
+    assert reused.passed is False
+    assert any("already used in a recent game" in e for e in reused.errors)
+
 
 def test_answer_or_alias_leak_fails() -> None:
     spec = make_valid_clues()

@@ -30,6 +30,7 @@ class TimelinePlugin(GamePlugin):
         profile: InterestProfile,
         sources: list[SourcePassage],
         feedback: list[str] | None = None,
+        avoid_items: list[str] | None = None,  # noqa: ARG002
     ) -> tuple[str, str]:
         return prompt.build_generation_prompts(profile, sources, feedback)
 
@@ -38,6 +39,7 @@ class TimelinePlugin(GamePlugin):
         spec: BaseModel,
         sources: list[SourcePassage],
         profile: InterestProfile | None = None,  # noqa: ARG002
+        avoid_items: list[str] | None = None,  # noqa: ARG002
     ) -> ValidationOutcome:
         return validator.validate_timeline_spec(TimelineSpec.model_validate(spec), sources)
 

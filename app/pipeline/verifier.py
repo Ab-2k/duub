@@ -36,10 +36,11 @@ def verify_game_spec(
     model: str,
     usage: TokenUsage,
     profile: InterestProfile | None = None,
+    avoid_items: list[str] | None = None,
 ) -> VerificationReport:
     """Run deterministic checks, then concurrent LLM fact-check and blind solve."""
     # Layer 1: Deterministic game rules (0 tokens!)
-    rule_outcome = plugin.validate(spec, sources, profile=profile)
+    rule_outcome = plugin.validate(spec, sources, profile=profile, avoid_items=avoid_items)
     if not rule_outcome.passed:
         return VerificationReport(
             passed=False,

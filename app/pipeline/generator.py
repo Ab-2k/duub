@@ -18,15 +18,21 @@ def generate_game_spec(
     model: str,
     usage: TokenUsage,
     feedback: list[str] | None = None,
+    avoid_items: list[str] | None = None,
 ) -> BaseModel:
     """Call the LLM to emit a schema-constrained JSON game spec (never code)."""
     system_prompt, user_prompt = plugin.build_generation_prompts(
         profile,
         sources,
         feedback=feedback,
+        avoid_items=avoid_items,
     )
-    # Slightly higher temperature on retries so regeneration explores a better set of items
-    temperature = 0.25 if not feedback else 0.45
+    # Raise temperature slightly on replays/retries so generation explores fresh items
+    temperature = 0.25
+    if avoid_items:
+        temperature = 0.55
+    if feedback:
+        temperature = max(temperature, 0.5)
     result = llm.generate_json(
         system_prompt=system_prompt,
         user_prompt=user_prompt,
