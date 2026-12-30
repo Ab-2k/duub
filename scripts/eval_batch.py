@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any
 
 from app.config import Settings, get_settings
-from app.db import get_game, init_db
+from app.db import configure_turso, get_game, init_db
 from app.llm.base import LLMProvider
 from app.llm.factory import get_llm_provider
 from app.pipeline.models import InsufficientSourceError, PipelineError
@@ -218,6 +218,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     settings = get_settings()
+    configure_turso(settings.turso_database_url, settings.turso_auth_token)
     llm = get_llm_provider(settings)
     rows = run_batch(interests, modes=modes, output_path=output_path, settings=settings, llm=llm)
     print_summary(rows, output_path)

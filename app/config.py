@@ -37,6 +37,8 @@ class Settings(BaseModel):
     data_dir: Path = Field(default=Path("./data"))
     database_path: Path = Field(default=Path("./data/duub.sqlite3"))
     log_file_path: Path = Field(default=Path("./data/app.log"))
+    turso_database_url: str = Field(default="")
+    turso_auth_token: str = Field(default="")
 
     planner_mode: str = Field(default="planner")  # "planner" | "random"
     max_retries: int = Field(default=2, ge=0, le=5)
@@ -78,6 +80,8 @@ def get_settings() -> Settings:
         data_dir=data_dir,
         database_path=Path(os.getenv("DATABASE_PATH", str(data_dir / "duub.sqlite3"))),
         log_file_path=Path(os.getenv("LOG_FILE_PATH", str(data_dir / "app.log"))),
+        turso_database_url=os.getenv("TURSO_DATABASE_URL", "").strip(),
+        turso_auth_token=os.getenv("TURSO_AUTH_TOKEN", "").strip(),
         planner_mode=os.getenv("PLANNER_MODE", "planner").lower(),
         max_retries=int(os.getenv("MAX_RETRIES", "2")),
         rate_limit_short_count=int(os.getenv("RATE_LIMIT_SHORT_COUNT", "5")),

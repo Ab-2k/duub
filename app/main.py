@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 
 from app.config import Settings, configure_logging, get_settings
-from app.db import get_game, get_summary_stats, init_db, log_play_event
+from app.db import active_backend_name, configure_turso, get_game, get_summary_stats, init_db, log_play_event
 from app.games.registry import get_plugin, list_format_names
 from app.llm.base import LLMError, LLMProvider
 from app.llm.factory import get_llm_provider
@@ -36,10 +36,12 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     """Initialize logging and persistent SQLite schema on startup."""
     settings = get_settings()
     configure_logging(settings)
+    configure_turso(settings.turso_database_url, settings.turso_auth_token)
     init_db(settings.database_path)
     logger.info(
-        "app_startup env=%s db=%s provider=%s planner_mode=%s formats=%s",
+        "app_startup env=%s storage=%s db=%s provider=%s planner_mode=%s formats=%s",
         settings.app_env,
+        active_backend_name(),
         settings.database_path,
         settings.llm_provider,
         settings.planner_mode,
@@ -108,6 +110,7 @@ def health_check(settings: Settings = Depends(get_app_settings)) -> dict[str, ob
     return {
         "status": "ok",
         "env": settings.app_env,
+        "storage_backend": active_backend_name(),
         "llm_provider": settings.llm_provider,
         "llm_key_configured": bool(
             settings.gemini_api_key and settings.gemini_api_key != "your-gemini-api-key-here"
