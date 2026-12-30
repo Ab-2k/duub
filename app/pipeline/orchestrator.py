@@ -42,6 +42,7 @@ def run_generation_pipeline(
     llm: LLMProvider,
     retriever: RetrieverFn | None = None,
     client_ip_hash: str | None = None,
+    visitor_id: str | None = None,
     planner_mode: str | None = None,
     forced_format: str | None = None,
     use_recent_history: bool = True,
@@ -73,18 +74,22 @@ def run_generation_pipeline(
         active_retriever = retriever or retrieve_wikipedia_sources
         sources = active_retriever(profile)
 
-        # Check recent games for this same topic to rotate formats & avoid repeat answers
+        # Check recent games for THIS visitor & topic to rotate formats & avoid repeats
         recent_games = (
-            get_recent_games_for_interest(settings.database_path, cleaned_interest, limit=5)
-            if use_recent_history and active_mode == "planner" and not forced_format
+            get_recent_games_for_interest(
+                settings.database_path,
+                cleaned_interest,
+                visitor_id=visitor_id,
+                limit=5,
+            )
+            if use_recent_history and visitor_id and active_mode == "planner" and not forced_format
             else []
         )
         recent_formats = [g["format"] for g in recent_games if g.get("format")]
-        avoid_answers = [
-            str(g["answer"])
-            for g in recent_games
-            if g.get("answer")
-        ]
+        # Cap avoid_answers at 5 unique recent answers so Wikipedia sources aren't exhausted
+        avoid_answers = list(
+            dict.fromkeys(str(g["answer"]) for g in recent_games if g.get("answer"))
+        )[:5]
 
         # Step 3: Pick a game format
         chosen_format = choose_format(
@@ -182,6 +187,7 @@ def run_generation_pipeline(
             prompt_version=prompt_version,
             spec=spec_dict,
             sources=citations,
+            visitor_id=visitor_id,
         )
         log_generation_run(
             settings.database_path,

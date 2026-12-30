@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import logging
+import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, AsyncIterator
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
@@ -127,10 +128,14 @@ def stats(settings: Settings = Depends(get_app_settings)) -> dict[str, object]:
     return get_summary_stats(settings.database_path)
 
 
+VISITOR_COOKIE_NAME = "duub_visitor_id"
+
+
 @app.post("/api/games")
 def create_game(
     body: CreateGameRequest,
     request: Request,
+    response: Response,
     settings: Settings = Depends(get_app_settings),
     llm: LLMProvider = Depends(get_provider),
 ) -> dict[str, Any]:
@@ -141,18 +146,34 @@ def create_game(
         headers = {"Retry-After": str(limit.retry_after_seconds or 600)}
         raise HTTPException(status_code=429, detail=limit.reason, headers=headers)
 
+    visitor_id = request.cookies.get(VISITOR_COOKIE_NAME)
+    is_new_visitor = not visitor_id
+    if is_new_visitor:
+        visitor_id = secrets.token_urlsafe(12)
+
     try:
         result = run_generation_pipeline(
             body.interest,
             settings=settings,
             llm=llm,
             client_ip_hash=ip_hash,
+            visitor_id=visitor_id,
             planner_mode=body.planner_mode,
         )
     except InsufficientSourceError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except PipelineError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    if is_new_visitor and visitor_id:
+        response.set_cookie(
+            key=VISITOR_COOKIE_NAME,
+            value=visitor_id,
+            httponly=True,
+            samesite="lax",
+            secure=(settings.app_env == "production"),
+            max_age=60 * 60 * 24 * 180,
+        )
 
     return {
         "game_id": result.game_id,

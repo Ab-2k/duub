@@ -32,6 +32,7 @@ SCHEMA_STATEMENTS = [
         prompt_version TEXT NOT NULL,
         spec_json TEXT NOT NULL,
         sources_json TEXT NOT NULL,
+        visitor_id TEXT,
         created_at TEXT NOT NULL
     )
     """,
@@ -71,6 +72,11 @@ SCHEMA_STATEMENTS = [
     "CREATE INDEX IF NOT EXISTS idx_runs_ip_created ON generation_runs(client_ip_hash, created_at)",
     "CREATE INDEX IF NOT EXISTS idx_play_events_game ON play_events(game_id)",
 ]
+
+VISITOR_INDEX_SQL = (
+    "CREATE INDEX IF NOT EXISTS idx_games_visitor_interest "
+    "ON games(visitor_id, interest, created_at)"
+)
 
 SCHEMA_SQL = ";\n".join(SCHEMA_STATEMENTS) + ";"
 
@@ -187,13 +193,27 @@ def utc_now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _ensure_visitor_column_turso(client: TursoClient) -> None:
+    """Safely migrate existing Turso `games` tables missing `visitor_id`."""
+    info = client.execute("PRAGMA table_info(games)")
+    cols = {row.get("name") for row in info["rows"]}
+    if "visitor_id" not in cols:
+        client.execute("ALTER TABLE games ADD COLUMN visitor_id TEXT")
+    client.execute(VISITOR_INDEX_SQL)
+
+
 def init_db(db_path: Path) -> None:
     if _active_turso is not None:
         _active_turso.execute_batch([(sql, None) for sql in SCHEMA_STATEMENTS])
+        _ensure_visitor_column_turso(_active_turso)
         return
     db_path.parent.mkdir(parents=True, exist_ok=True)
     with get_connection(db_path) as conn:
         conn.executescript(SCHEMA_SQL)
+        cols = {row["name"] for row in conn.execute("PRAGMA table_info(games)").fetchall()}
+        if "visitor_id" not in cols:
+            conn.execute("ALTER TABLE games ADD COLUMN visitor_id TEXT")
+        conn.execute(VISITOR_INDEX_SQL)
 
 
 @contextmanager
@@ -242,12 +262,13 @@ def save_game(
     prompt_version: str,
     spec: dict[str, Any],
     sources: list[dict[str, Any]],
+    visitor_id: str | None = None,
 ) -> None:
     sql = """
         INSERT INTO games (
             id, interest, profile_json, format, planner_mode,
-            prompt_version, spec_json, sources_json, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            prompt_version, spec_json, sources_json, visitor_id, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """
     params = (
         game_id,
@@ -258,6 +279,7 @@ def save_game(
         prompt_version,
         json.dumps(spec, ensure_ascii=False),
         json.dumps(sources, ensure_ascii=False),
+        visitor_id,
         utc_now_iso(),
     )
     _execute_write(db_path, sql, params)
@@ -275,20 +297,27 @@ def get_recent_games_for_interest(
     db_path: Path,
     interest: str,
     *,
+    visitor_id: str | None = None,
     limit: int = 5,
 ) -> list[dict[str, Any]]:
-    """Return recent format & answer metadata for the same normalized interest."""
+    """Return recent format & answer metadata scoped strictly to one anonymous visitor.
+
+    If no visitor_id is present, return an empty list so one visitor's history
+    never leaks into another visitor's format choice or avoid-answer list.
+    """
+    if not visitor_id:
+        return []
     norm_interest = " ".join(interest.strip().lower().split())
     rows = _fetch_all(
         db_path,
         """
         SELECT format, spec_json, created_at
         FROM games
-        WHERE LOWER(TRIM(interest)) = ?
+        WHERE visitor_id = ? AND LOWER(TRIM(interest)) = ?
         ORDER BY created_at DESC
         LIMIT ?
         """,
-        (norm_interest, limit),
+        (visitor_id, norm_interest, limit),
     )
     results: list[dict[str, Any]] = []
     for row in rows:
