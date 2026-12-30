@@ -1,0 +1,22 @@
+# 20 fixed benchmark interests for planner vs. random evaluation.
+# Mix of dated history, multi-entity breadth, single focused subjects, and edge cases.
+Space Race
+History of coffee
+Evolution of video games
+Ancient Rome
+History of aviation
+Jazz music
+Solar System
+World cuisines
+Classical music composers
+Olympic Games
+Ada Lovelace
+Photosynthesis
+Printing press
+Mount Everest
+Studio Ghibli
+Cricket World Cup
+Periodic table of elements
+Silk Road
+Renaissance art
+Human genome project

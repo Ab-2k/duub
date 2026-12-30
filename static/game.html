@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Play — Duub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body data-page="game">
+  <main class="page">
+    <header class="topbar">
+      <a class="brand" href="/">
+        <span class="brand-mark">D</span>
+        <span>Duub</span>
+      </a>
+      <a class="btn btn--sm" href="/">+ Play another</a>
+    </header>
+
+    <div id="game-loading" class="status-box status-box--loading" role="status">
+      <div class="spinner" aria-hidden="true"></div>
+      <div>
+        <p class="status-title">Loading puzzle…</p>
+        <p class="status-sub">Fetching your shareable game.</p>
+      </div>
+    </div>
+
+    <div id="game-error" class="status-box status-box--error hidden" role="alert">
+      <div>
+        <p class="status-title">Puzzle unavailable</p>
+        <p id="game-error-message" class="status-sub"></p>
+      </div>
+    </div>
+
+    <article id="game-shell" class="hidden">
+      <div class="game-header">
+        <div class="game-meta">
+          <span id="format-badge" class="badge badge--timeline">TIMELINE</span>
+          <span id="interest-badge" class="badge"></span>
+          <span class="badge badge--verified">✓ Verified</span>
+        </div>
+        <h1 id="game-title" class="game-title"></h1>
+        <p id="game-prompt" class="game-prompt"></p>
+      </div>
+
+      <div class="share-bar">
+        <span id="share-url-text" class="share-url"></span>
+        <button id="copy-link-btn" class="btn btn--sm" type="button">Copy link</button>
+      </div>
+
+      <!-- Format plug-in screen mounts here -->
+      <section id="game-stage" class="card"></section>
+
+      <!-- Score & verified answer reveal mounts here after submit -->
+      <section id="result-stage" class="hidden"></section>
+
+      <div class="footer-grid">
+        <section class="card card--subtle panel">
+          <h3>Sources used</h3>
+          <ul id="source-list" class="source-list"></ul>
+        </section>
+
+        <section class="card card--subtle panel">
+          <h3>Was this fun? (1–5)</h3>
+          <div class="rating-row" role="group" aria-label="Fun rating from 1 to 5">
+            <button class="rate-btn" type="button" data-rating="1">1</button>
+            <button class="rate-btn" type="button" data-rating="2">2</button>
+            <button class="rate-btn" type="button" data-rating="3">3</button>
+            <button class="rate-btn" type="button" data-rating="4">4</button>
+            <button class="rate-btn" type="button" data-rating="5">5</button>
+          </div>
+          <p id="rate-status" class="rate-status"></p>
+        </section>
+      </div>
+
+      <div class="actions-footer">
+        <a class="btn btn--primary" href="/">Play another topic →</a>
+      </div>
+    </article>
+  </main>
+
+  <script src="/static/screens/timeline.js"></script>
+  <script src="/static/screens/grouping.js"></script>
+  <script src="/static/screens/clues.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

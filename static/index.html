@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Duub — Turn any curiosity into a fact-checked game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body data-page="home">
+  <main class="page">
+    <header class="topbar">
+      <a class="brand" href="/">
+        <span class="brand-mark">D</span>
+        <span>Duub</span>
+      </a>
+      <span class="badge badge--verified">Fact-checked via Wikipedia</span>
+    </header>
+
+    <section class="hero">
+      <span class="hero-kicker">No login · Play in seconds</span>
+      <h1>Type an interest.<br>Play a <span class="accent-underline">verified</span> game.</h1>
+      <p>
+        Every puzzle is built fresh from Wikipedia extracts, checked by a separate AI verifier,
+        and blind-solved before it ever reaches your screen.
+      </p>
+    </section>
+
+    <section class="card">
+      <form id="create-form" class="prompt-form" novalidate>
+        <div class="input-row">
+          <input
+            id="interest-input"
+            class="interest-input"
+            type="text"
+            name="interest"
+            placeholder="e.g. Space Race, history of coffee, Studio Ghibli..."
+            autocomplete="off"
+            maxlength="120"
+            required
+          >
+          <button id="create-btn" class="btn btn--primary" type="submit">
+            Make a game →
+          </button>
+        </div>
+
+        <div class="examples" aria-label="Example interests">
+          <span class="examples-label">Try:</span>
+          <button class="chip" type="button" data-example="Space Race">Space Race</button>
+          <button class="chip" type="button" data-example="History of coffee">History of coffee</button>
+          <button class="chip" type="button" data-example="Evolution of video games">Video games</button>
+          <button class="chip" type="button" data-example="Ancient Rome">Ancient Rome</button>
+          <button class="chip" type="button" data-example="Jazz music">Jazz music</button>
+        </div>
+      </form>
+
+      <div id="loading-box" class="status-box status-box--loading hidden" role="status" aria-live="polite">
+        <div class="spinner" aria-hidden="true"></div>
+        <div>
+          <p id="loading-title" class="status-title">Profiling your topic…</p>
+          <p id="loading-sub" class="status-sub">Usually 15–30 seconds while we check Wikipedia, fact-check, and blind-solve.</p>
+        </div>
+      </div>
+
+      <div id="error-box" class="status-box status-box--error hidden" role="alert">
+        <div>
+          <p class="status-title">Couldn't build that game yet</p>
+          <p id="error-message" class="status-sub"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="steps-strip" aria-label="How it works">
+      <div class="step-card">
+        <div class="step-num">01 / GROUND</div>
+        <h3>Pulls real sources</h3>
+        <p>Fetches Wikipedia extracts first—if info is too thin, it asks you to rephrase.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">02 / VERIFY</div>
+        <h3>Double-checks facts</h3>
+        <p>Code rules plus a separate verifier AI check every claim and blind-solve the puzzle.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">03 / SHARE</div>
+        <h3>Play &amp; send the link</h3>
+        <p>Answers stay server-side for fair scoring, with sources linked right below.</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
