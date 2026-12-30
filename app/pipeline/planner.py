@@ -1,8 +1,8 @@
 """Step 3: Choose the game format that best suits the retrieved facts.
 
 Supports two modes for A/B evaluation:
-- `planner`: scores each format using interpretable features of the retrieved
-  Wikipedia text (distinct years, topic breadth, single-entity focus).
+- `planner`: scores each format using normalized, length-independent features
+  so multi-article retrieval (3 Wikipedia extracts) doesn't bias toward `grouping`.
 - `random`: uniform random choice among registered plug-ins.
 """
 
@@ -19,28 +19,68 @@ from app.pipeline.retriever import count_year_mentions
 logger = logging.getLogger(__name__)
 
 
+def _norm(value: str) -> str:
+    return " ".join(re.sub(r"[^a-z0-9\s]", " ", value.lower()).split())
+
+
 def _score_formats(profile: InterestProfile, sources: list[SourcePassage]) -> dict[str, float]:
-    """Compute lightweight, explainable suitability scores from retrieved text."""
+    """Compute normalized suitability scores from retrieved Wikipedia extracts."""
     combined = "\n".join(s.extract for s in sources)
+    total_chars = max(len(combined), 1)
+    k_chars = max(total_chars / 1000.0, 1.0)
+
     unique_years = count_year_mentions(combined)
+    year_density = unique_years / k_chars
     article_count = len(sources)
     subtopic_count = len(profile.subtopics)
 
-    # Check if text has strong chronological cues (history, timeline, dates)
-    topic_lower = (profile.topic + " " + " ".join(profile.subtopics)).lower()
+    topic_text = (profile.topic + " " + " ".join(profile.subtopics)).lower()
     chronology_keywords = len(
-        re.findall(r"\b(history|evolution|timeline|century|era|war|origins|rise|fall|race)\b", topic_lower)
+        re.findall(
+            r"\b(history|evolution|timeline|century|era|war|origins|rise|fall|race|development|movement)\b",
+            topic_text,
+        )
     )
-    # Count list-like/multi-entity richness (capitalized multi-word phrases)
+    breadth_keywords = len(
+        re.findall(
+            r"\b(types|kinds|styles|genres|cuisines|composers|elements|teams|planets|dishes|instruments|species|list|series|world)\b",
+            topic_text,
+        )
+    )
+
     named_entities = len(set(re.findall(r"\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+\b", combined)))
+    entity_density = named_entities / k_chars
 
-    # Heuristic scores (easy to inspect and defend in interviews)
-    timeline_score = (unique_years * 1.1) + (chronology_keywords * 6.0)
-    grouping_score = (article_count * 4.5) + (subtopic_count * 3.0) + min(named_entities * 0.45, 18.0)
+    top_chars = max((s.char_count for s in sources), default=0)
+    top_share = top_chars / total_chars
+    norm_topic = _norm(profile.topic)
+    exact_title_match = any(
+        _norm(s.title) == norm_topic or norm_topic in _norm(s.title)
+        for s in sources
+    )
 
-    # Single dominant rich article favors progressive Guess-from-Clues
-    top_share = (max((s.char_count for s in sources), default=0) / max(len(combined), 1))
-    clues_score = (top_share * 22.0) + (6.0 if chronology_keywords == 0 else 0.0) + (3.0 if unique_years < 8 else 0.0)
+    # Timeline: strong date density + explicit chronological topic cues
+    timeline_score = (
+        min(unique_years * 0.9, 18.0)
+        + min(year_density * 4.5, 16.0)
+        + min(chronology_keywords * 8.0, 16.0)
+    )
+
+    # Grouping: dense named entities + broad multi-category cues (not raw article count alone)
+    grouping_score = (
+        min(entity_density * 2.2, 16.0)
+        + min(subtopic_count * 2.0, 10.0)
+        + (6.0 if article_count >= 2 else 0.0)
+        + min(breadth_keywords * 7.0, 14.0)
+    )
+
+    # Clues: single recognizable subject (exact Wikipedia article match) with low date density
+    clues_score = (
+        (14.0 if exact_title_match else 4.0)
+        + (top_share * 14.0)
+        + (10.0 if year_density < 2.5 else 0.0)
+        + (6.0 if chronology_keywords == 0 and breadth_keywords == 0 else 0.0)
+    )
 
     return {
         "timeline": round(timeline_score, 2),

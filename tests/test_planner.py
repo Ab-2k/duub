@@ -77,3 +77,50 @@ def test_random_mode_covers_all_formats() -> None:
     rng = random.Random(42)
     picks = {choose_format(profile, sources, planner_mode="random", rng=rng) for _ in range(30)}
     assert picks == {"timeline", "grouping", "clues"}
+
+
+def test_planner_balances_3_article_space_race_and_focused_entity() -> None:
+    """Regression test: 3-article Wikipedia extracts should not always default to grouping."""
+    space_profile = InterestProfile(
+        topic="Space Race",
+        subtopics=["Satellites", "Human spaceflight", "Moon landing", "Orbital stations"],
+        difficulty="medium",
+        search_queries=["Space Race"],
+    )
+    dated_extract = (
+        "1957 Sputnik 1. 1958 Explorer 1. 1959 Luna 2. 1961 Yuri Gagarin. 1962 John Glenn. "
+        "1963 Valentina Tereshkova. 1965 Alexei Leonov. 1966 Luna 9. 1968 Apollo 8. "
+        "1969 Apollo 11 Moon. 1971 Salyut 1. 1973 Skylab. 1975 Apollo Soyuz. "
+        + ("Cold War rivalry between United States and Soviet Union. " * 20)
+    )
+    space_sources = [
+        SourcePassage(title="Space Race", url="https://en.wikipedia.org/wiki/Space_Race", extract=dated_extract),
+        SourcePassage(title="Apollo program", url="https://en.wikipedia.org/wiki/Apollo_program", extract="1961 1967 1969 1972 " + "Neil Armstrong Buzz Aldrin Michael Collins " * 20),
+        SourcePassage(title="Soviet space program", url="https://en.wikipedia.org/wiki/Soviet_space_program", extract="1955 1957 1961 1971 1986 " + "Sergei Korolev Baikonur Cosmodrome " * 20),
+    ]
+    assert choose_format(space_profile, space_sources, planner_mode="planner") == "timeline"
+
+    uni_profile = InterestProfile(
+        topic="Maulana Azad National Institute of Technology",
+        subtopics=["Engineering programs", "Campus life", "Alumni"],
+        difficulty="medium",
+        search_queries=["MANIT Bhopal"],
+    )
+    uni_sources = [
+        SourcePassage(
+            title="Maulana Azad National Institute of Technology",
+            url="https://en.wikipedia.org/wiki/MANIT",
+            extract="Public technical university located in Bhopal, Madhya Pradesh, India. Founded in 1960. " * 30,
+        ),
+        SourcePassage(
+            title="National Institutes of Technology",
+            url="https://en.wikipedia.org/wiki/NIT",
+            extract="Group of autonomous public engineering institutes across India. " * 25,
+        ),
+        SourcePassage(
+            title="Bhopal",
+            url="https://en.wikipedia.org/wiki/Bhopal",
+            extract="Capital city of Madhya Pradesh known as City of Lakes. " * 20,
+        ),
+    ]
+    assert choose_format(uni_profile, uni_sources, planner_mode="planner") == "clues"
