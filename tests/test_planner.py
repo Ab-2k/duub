@@ -124,3 +124,17 @@ def test_planner_balances_3_article_space_race_and_focused_entity() -> None:
         ),
     ]
     assert choose_format(uni_profile, uni_sources, planner_mode="planner") == "clues"
+
+    # Profiler-added "History" subtopic must NOT turn a spread movie topic into a timeline
+    movie_profile = InterestProfile(
+        topic="Avengers: Doomsday",
+        subtopics=["Cast", "History", "Development"],
+        difficulty="medium",
+        search_queries=["Avengers: Doomsday"],
+    )
+    movie_sources = [
+        SourcePassage(title="Avengers: Doomsday", url="https://en.wikipedia.org/wiki/A", extract="2024 2025 2026 " + "x" * 2700),
+        SourcePassage(title="Marvel Cinematic Universe", url="https://en.wikipedia.org/wiki/B", extract="2008 2012 2018 2019 " + "y" * 2600),
+        SourcePassage(title="Doctor Doom", url="https://en.wikipedia.org/wiki/C", extract="1962 2005 2015 " + "z" * 2500),
+    ]
+    assert choose_format(movie_profile, movie_sources, planner_mode="planner") == "grouping"

@@ -9,38 +9,38 @@ class TimelineEvent(BaseModel):
     """One dated event inside a Timeline game (contains the hidden answer)."""
 
     id: str = Field(..., description="Short unique ID such as e1, e2, ..., e6.")
-    label: str = Field(..., min_length=3, max_length=120, description="Event title WITHOUT its year/date.")
+    label: str = Field(..., min_length=3, max_length=160, description="Event title WITHOUT its year/date.")
     description: str = Field(
         ...,
         min_length=10,
-        max_length=280,
+        max_length=500,
         description="Concise factual clue/context WITHOUT revealing the year or exact date.",
     )
     year: int = Field(..., description="Integer year (use negative numbers for BCE, e.g. -44 for 44 BCE).")
-    date_display: str = Field(..., min_length=1, max_length=40, description="Human-readable date, e.g. '1957' or '44 BCE'.")
+    date_display: str = Field(..., min_length=1, max_length=60, description="Human-readable date, e.g. '1957' or '44 BCE'.")
     source_title: str = Field(..., min_length=1, description="Exact title of the retrieved Wikipedia article supporting this event.")
     evidence_quote: str = Field(
         ...,
         min_length=10,
-        max_length=350,
-        description="Short excerpt or tightly paraphrased sentence from the source confirming the event and year.",
+        max_length=1000,
+        description="Short excerpt (1 sentence) from the source confirming the event and year.",
     )
 
 
 class TimelineSpec(BaseModel):
     """Full generated Timeline game specification (answers kept server-side)."""
 
-    title: str = Field(..., min_length=3, max_length=100)
+    title: str = Field(..., min_length=3, max_length=160)
     prompt: str = Field(
         ...,
         min_length=10,
-        max_length=220,
+        max_length=350,
         description="Short friendly instruction telling the player what to order from earliest to latest.",
     )
     events: list[TimelineEvent] = Field(..., description="5 to 8 events with distinct years.")
     fun_fact: str = Field(
         default="",
-        max_length=280,
+        max_length=500,
         description="Optional short wrap-up fact grounded in the source, shown after submitting.",
     )
 
