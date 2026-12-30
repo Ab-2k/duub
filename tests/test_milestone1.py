@@ -21,6 +21,7 @@ def make_settings(tmp_path: Path, **overrides: object) -> Settings:
         "data_dir": tmp_path,
         "database_path": tmp_path / "test.sqlite3",
         "log_file_path": tmp_path / "test.log",
+        "rate_limit_enabled": True,
         "rate_limit_short_count": 2,
         "rate_limit_short_window_seconds": 600,
         "rate_limit_daily_ip": 3,
@@ -140,6 +141,11 @@ def test_rate_limit_short_daily_and_global(tmp_path: Path) -> None:
     global_blocked = check_rate_limit(settings, ip2)
     assert global_blocked.allowed is False
     assert "daily game generation quota" in (global_blocked.reason or "")
+
+    # Disabled flag bypasses limits cleanly without removing the limiter code
+    disabled = make_settings(tmp_path, rate_limit_enabled=False)
+    assert check_rate_limit(disabled, ip1).allowed is True
+    assert check_rate_limit(disabled, ip2).allowed is True
 
 
 class DummyOutput(BaseModel):

@@ -42,6 +42,8 @@ def hash_ip(ip: str, salt: str) -> str:
 
 def check_rate_limit(settings: Settings, ip_hash: str) -> RateLimitResult:
     """Check short window (per IP), daily cap (per IP), and global daily cap."""
+    if not settings.rate_limit_enabled:
+        return RateLimitResult(allowed=True)
     now = datetime.now(timezone.utc)
 
     short_since = (now - timedelta(seconds=settings.rate_limit_short_window_seconds)).isoformat()

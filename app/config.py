@@ -43,6 +43,7 @@ class Settings(BaseModel):
     planner_mode: str = Field(default="planner")  # "planner" | "random"
     max_retries: int = Field(default=2, ge=0, le=5)
 
+    rate_limit_enabled: bool = Field(default=False)
     rate_limit_short_count: int = Field(default=5, ge=1)
     rate_limit_short_window_seconds: int = Field(default=600, ge=10)
     rate_limit_daily_ip: int = Field(default=20, ge=1)
@@ -84,6 +85,7 @@ def get_settings() -> Settings:
         turso_auth_token=os.getenv("TURSO_AUTH_TOKEN", "").strip(),
         planner_mode=os.getenv("PLANNER_MODE", "planner").lower(),
         max_retries=int(os.getenv("MAX_RETRIES", "2")),
+        rate_limit_enabled=os.getenv("RATE_LIMIT_ENABLED", "false").strip().lower() in ("1", "true", "yes", "on"),
         rate_limit_short_count=int(os.getenv("RATE_LIMIT_SHORT_COUNT", "5")),
         rate_limit_short_window_seconds=int(os.getenv("RATE_LIMIT_SHORT_WINDOW_SECONDS", "600")),
         rate_limit_daily_ip=int(os.getenv("RATE_LIMIT_DAILY_IP", "20")),

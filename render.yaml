@@ -30,6 +30,8 @@ services:
         value: planner
       - key: MAX_RETRIES
         value: "2"
+      - key: RATE_LIMIT_ENABLED
+        value: "false"
       - key: RATE_LIMIT_SHORT_COUNT
         value: "5"
       - key: RATE_LIMIT_SHORT_WINDOW_SECONDS
