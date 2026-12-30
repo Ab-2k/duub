@@ -70,8 +70,31 @@ def make_valid_clues() -> CluesSpec:
 def test_valid_clues_pass_when_no_leak() -> None:
     spec = make_valid_clues()
     spec.clues[1].text = "She was born in 1815 in England and studied mathematics from a young age."
-    outcome = validate_clues_spec(spec, make_sources())
+    outcome = validate_clues_spec(spec, make_sources(), topic="Early Computing")
     assert outcome.passed is True
+
+
+def test_answer_repeating_user_topic_fails() -> None:
+    """Regression test: answer must NOT simply repeat the topic the visitor typed."""
+    spec = make_valid_clues()
+    spec.clues[1].text = "She was born in 1815 in England and studied mathematics from a young age."
+    same = validate_clues_spec(spec, make_sources(), topic="Ada Lovelace")
+    assert same.passed is False
+    assert any("repeats the visitor's own topic" in e for e in same.errors)
+
+    # Trivial wrapper also caught
+    spec.answer = "Ada Lovelace mathematician"
+    wrapped = validate_clues_spec(spec, make_sources(), topic="Ada Lovelace")
+    assert wrapped.passed is False
+
+    # A specific sub-entity for a broad topic passes
+    spec.answer = "Analytical Engine"
+    sub = validate_clues_spec(
+        spec,
+        make_sources(),
+        topic="Ada Lovelace",
+    )
+    assert not any("repeats the visitor's own topic" in e for e in sub.errors)
 
 
 def test_answer_or_alias_leak_fails() -> None:

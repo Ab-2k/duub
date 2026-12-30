@@ -105,6 +105,7 @@ def run_generation_pipeline(
                 llm=llm,
                 model=settings.model_for_role("verifier"),
                 usage=usage,
+                profile=profile,
             )
             if report.passed:
                 verified_spec = candidate

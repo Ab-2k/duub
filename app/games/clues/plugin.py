@@ -37,8 +37,13 @@ class CluesPlugin(GamePlugin):
         self,
         spec: BaseModel,
         sources: list[SourcePassage],
+        profile: InterestProfile | None = None,
     ) -> ValidationOutcome:
-        return validator.validate_clues_spec(CluesSpec.model_validate(spec), sources)
+        return validator.validate_clues_spec(
+            CluesSpec.model_validate(spec),
+            sources,
+            topic=profile.topic if profile else None,
+        )
 
     def build_fact_check_prompts(
         self,

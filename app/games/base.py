@@ -51,6 +51,7 @@ class GamePlugin(ABC):
         self,
         spec: BaseModel,
         sources: list[SourcePassage],
+        profile: InterestProfile | None = None,
     ) -> ValidationOutcome:
         """Check schema-adjacent game rules deterministically in code."""
 

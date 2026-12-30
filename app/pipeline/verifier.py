@@ -17,7 +17,7 @@ from pydantic import BaseModel
 
 from app.games.base import GamePlugin
 from app.llm.base import LLMProvider
-from app.pipeline.models import SourcePassage, TokenUsage
+from app.pipeline.models import InterestProfile, SourcePassage, TokenUsage
 
 
 @dataclass
@@ -35,10 +35,11 @@ def verify_game_spec(
     llm: LLMProvider,
     model: str,
     usage: TokenUsage,
+    profile: InterestProfile | None = None,
 ) -> VerificationReport:
     """Run deterministic checks, then concurrent LLM fact-check and blind solve."""
     # Layer 1: Deterministic game rules (0 tokens!)
-    rule_outcome = plugin.validate(spec, sources)
+    rule_outcome = plugin.validate(spec, sources, profile=profile)
     if not rule_outcome.passed:
         return VerificationReport(
             passed=False,

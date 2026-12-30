@@ -46,12 +46,35 @@ def _matches_answer(spec: CluesSpec, guess: str) -> bool:
     return norm_guess in accepted
 
 
+def _is_trivial_topic_answer(answer: str, topic: str) -> bool:
+    """Reject answers that simply repeat the visitor's own typed interest."""
+    norm_ans = _norm_text(answer)
+    norm_topic = _norm_text(topic)
+    if not norm_ans or not norm_topic:
+        return False
+    if norm_ans == norm_topic:
+        return True
+    # Catch trivial wrappers like "FC Barcelona" vs "F.C. Barcelona club"
+    ans_tokens = set(norm_ans.split())
+    topic_tokens = set(norm_topic.split())
+    if len(topic_tokens) >= 2 and topic_tokens.issubset(ans_tokens) and len(ans_tokens - topic_tokens) <= 1:
+        return True
+    return False
+
+
 def validate_clues_spec(
     spec: CluesSpec,
     sources: list[SourcePassage],
+    topic: str | None = None,
 ) -> ValidationOutcome:
-    """Validate clue count, ordering, no answer leaks, uniqueness, and sources."""
+    """Validate clue count, ordering, no topic/answer leaks, uniqueness, and sources."""
     errors: list[str] = []
+
+    if topic and _is_trivial_topic_answer(spec.answer, topic):
+        errors.append(
+            f"Answer {spec.answer!r} just repeats the visitor's own topic {topic!r}. "
+            "Pick a specific person, place, invention, work, or sub-entity FROM the source material instead."
+        )
 
     count = len(spec.clues)
     if count < MIN_CLUES or count > MAX_CLUES:

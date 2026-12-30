@@ -8,7 +8,7 @@ from typing import Any
 from app.games.clues.schema import CluesSpec
 from app.pipeline.models import InterestProfile, SourcePassage
 
-PROMPT_VERSION = "clues-v1"
+PROMPT_VERSION = "clues-v2"
 
 
 def _format_sources(sources: list[SourcePassage]) -> str:
@@ -26,7 +26,10 @@ def build_generation_prompts(
         "You are a thoughtful game designer creating a progressive Guess-from-Clues puzzle.\n"
         "Use ONLY facts from the provided Wikipedia source text—never invent clues.\n"
         "Rules:\n"
-        "- Pick ONE clear, recognizable subject (`answer`) thoroughly covered in the sources.\n"
+        "- CRITICAL: The visitor ALREADY sees the topic they typed! NEVER pick the topic itself as `answer`—that makes the puzzle trivially spoiled!\n"
+        "  Instead, pick ONE specific, recognizable **person, stadium/place, player, founder, invention, work, trophy, or event** mentioned inside the source text ABOUT the topic.\n"
+        "  Example: if topic is 'FC Barcelona', pick a player, manager, or landmark like 'Camp Nou' or 'Johan Cruyff'—NEVER 'FC Barcelona'.\n"
+        "  Example: if topic is 'Photosynthesis', pick a specific molecule/structure/scientist like 'Chlorophyll' or 'Chloroplast'—NEVER 'Photosynthesis'.\n"
         "- Write 5 progressive clues (order 1 to 5): Clue 1 is subtle/broad, Clue 5 is very specific.\n"
         "- NEVER mention the `answer` or any alias inside ANY clue!\n"
         "- Include helpful `accepted_answers` (e.g. common short name, surname, or acronym).\n"

@@ -37,6 +37,7 @@ class GroupingPlugin(GamePlugin):
         self,
         spec: BaseModel,
         sources: list[SourcePassage],
+        profile: InterestProfile | None = None,  # noqa: ARG002
     ) -> ValidationOutcome:
         return validator.validate_grouping_spec(GroupingSpec.model_validate(spec), sources)
 
